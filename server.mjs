@@ -55,18 +55,40 @@ async function fetchJson(url, opts = {}, timeoutMs = 20000) {
 }
 
 // 메모리 캐시: 오래 안 쓴 것부터 지움 (무료 서버 메모리 512MB 안에서 돌도록)
-// 그래프·건물 격자처럼 큰 것(HEAVY)은 따로 몇 개만, 나머지(응답 JSON 등)는 개수 상한
-const HEAVY = /^(graph|idx|tgraph|tidx|elevgrid):/;
-const MEMO_MAX = { heavy: Number(process.env.CACHE_HEAVY_MAX || 4), light: 400 };
+// 그래프·건물 격자(BIG)는 실제 바이트 크기 합계로 상한 — 크기가 제각각이고, 그래프 안 바람·그늘 캐시는 쓰면서 커짐
+// 나머지(응답 JSON 등)는 개수 상한
+const BIG = /^(graph|idx|tgraph|tidx|elevgrid):/;
+const BIG_BUDGET = Number(process.env.CACHE_MB || 140) * 1048576;
+const LIGHT_MAX = 400;
+// 타입 배열·숫자 배열·Map 안의 타입 배열 바이트 합 (깊이 3까지)
+function bytesOf(v, depth = 0) {
+  if (!v || depth > 3) return 0;
+  if (ArrayBuffer.isView(v)) return v.byteLength;
+  if (Array.isArray(v)) return v.length && typeof v[0] === 'number' ? v.length * 8 : v.slice(0, 2000).reduce((a, x) => a + bytesOf(x, depth + 1), 0) * Math.max(1, v.length / 2000);
+  if (v instanceof Map) { let b = 0; for (const x of v.values()) b += bytesOf(x, depth + 1); return b; }
+  if (typeof v === 'object') { let b = 0; for (const k in v) b += bytesOf(v[k], depth + 1); return b; }
+  return 0;
+}
 const memo = new Map();
+function memoTrim() {
+  let big = 0, light = 0;
+  const sizes = new Map();
+  for (const [k, e] of memo) { if (BIG.test(k)) { const b = bytesOf(e.v); sizes.set(k, b); big += b; } else light++; }
+  // 가장 최근 것 하나는 남김 (지금 쓰는 중)
+  const last = [...memo.keys()].pop();
+  for (const k of memo.keys()) {
+    if (big <= BIG_BUDGET && light <= LIGHT_MAX) break;
+    if (k === last) continue;
+    if (BIG.test(k)) { if (big > BIG_BUDGET) { big -= sizes.get(k); memo.delete(k); } }
+    else if (light > LIGHT_MAX) { light--; memo.delete(k); }
+  }
+}
 function memoPut(key, entry) {
   memo.delete(key); memo.set(key, entry); // Map 순서 = 최근 사용 순
-  const heavy = HEAVY.test(key);
-  let n = 0;
-  for (const k of memo.keys()) if (HEAVY.test(k) === heavy) n++;
-  const max = heavy ? MEMO_MAX.heavy : MEMO_MAX.light;
-  for (const k of memo.keys()) { if (n <= max) break; if (HEAVY.test(k) === heavy) { memo.delete(k); n--; } }
+  memoTrim();
 }
+// 그래프 안의 바람·그늘 캐시가 검색 중에 커지므로 검색이 끝날 때도 정리
+export const trimCaches = memoTrim;
 async function cached(key, ttlMs, fn) {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.t < ttlMs) { memo.delete(key); memo.set(key, hit); return hit.v; }
@@ -728,6 +750,11 @@ async function plan({ from, to, when, warmth, sim, isNow }) {
   }
 
   // 경로 근처(60m) 온기 스팟
+  memoTrim();
+  if (process.env.MEM_DEBUG) {
+    const rows = [...memo].filter(([k]) => BIG.test(k)).map(([k, e]) => k.split(':')[0] + ' ' + (bytesOf(e.v) / 1048576).toFixed(1));
+    console.log(`[mem] rss ${(process.memoryUsage().rss / 1048576).toFixed(0)}MB · heap ${(process.memoryUsage().heapUsed / 1048576).toFixed(0)}MB · BIG ${rows.join(', ')}`);
+  }
   console.log(`[plan] 데이터 수집 ${tFetched - tStart}ms · 경로·분석 ${Date.now() - tFetched}ms · 전체 ${Date.now() - tStart}ms`);
   const cold = coldRes.status === 'fulfilled' ? coldRes.value || [] : [];
   if (coldRes.status === 'rejected') warnings.push('한파쉼터 데이터를 불러오지 못했습니다: ' + coldRes.reason?.message);
