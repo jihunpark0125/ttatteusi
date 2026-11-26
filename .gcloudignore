@@ -1,0 +1,9 @@
+# gcloud run deploy --source 로 올릴 때 제외 (없으면 .gitignore를 따라 data/seoul까지 빠짐)
+.gcloudignore
+.env
+.env.*
+.claude/
+data/raw/
+data/cache/
+test/
+node_modules/

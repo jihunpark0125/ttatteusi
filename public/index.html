@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>따뜨시 — 서울 겨울, 덜 춥게 가는 길</title>
+  <meta name="description" content="정류장에서 덜 떨고, 지하로 잇고, 바람 덜 맞는 길로. 서울 겨울 이동을 덜 춥게 안내합니다." />
+  <meta name="theme-color" content="#1f6feb" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="따뜨시" />
+  <!-- 공유 미리보기 (카카오톡·메신저): %ORIGIN%은 서버가 접속 주소로 바꿈 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="따뜨시" />
+  <meta property="og:title" content="따뜨시 — 서울 겨울, 덜 춥게 가는 길" />
+  <meta property="og:description" content="정류장에서 덜 떨고, 지하로 잇고, 바람 덜 맞는 길로." />
+  <meta property="og:url" content="%ORIGIN%/" />
+  <meta property="og:image" content="%ORIGIN%/icons/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!--TMAP_SDK-->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="map" aria-label="지도"></div>
+
+  <aside class="panel" id="panel">
+    <div class="grip" aria-hidden="true"></div>
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><circle cx="16" cy="12.5" r="6.2" fill="#ffb02e"/><path d="M4 24.5c4-3.2 8-3.2 12 0s8 3.2 12 0" fill="none" stroke="#1f6feb" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h1>따뜨시</h1>
+        <p>서울 겨울, 덜 춥게 가는 길</p>
+      </div>
+    </header>
+
+    <form class="search" id="searchForm" autocomplete="off">
+      <div class="sbox">
+        <label class="srow"><span class="dot dot-o" aria-hidden="true"></span><input id="fromInput" placeholder="출발지 검색 또는 지도 터치" aria-label="출발지" /><button type="button" class="clr" data-clear="from" aria-label="출발지 지우기">×</button></label>
+        <div class="sdiv"></div>
+        <label class="srow"><span class="dot dot-d" aria-hidden="true"></span><input id="toInput" placeholder="도착지 검색" aria-label="도착지" /><button type="button" class="clr" data-clear="to" aria-label="도착지 지우기">×</button></label>
+        <button type="button" class="swap" id="swapBtn" aria-label="출발지와 도착지 바꾸기">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="suggest" id="suggest" role="listbox"></ul>
+      </div>
+
+      <div class="ctrl">
+        <div class="seg" role="radiogroup" aria-label="출발 시간">
+          <button type="button" class="on" data-time="now" role="radio" aria-checked="true">지금 출발</button>
+          <button type="button" data-time="custom" role="radio" aria-checked="false">시간 지정</button>
+        </div>
+        <input type="datetime-local" id="timeInput" hidden aria-label="출발 시각" />
+      </div>
+
+      <label class="pref">
+        <span>빠른 길</span>
+        <input type="range" id="warmth" min="0" max="1" step="0.1" value="0.6" aria-label="빠른 길과 바람 피하기 사이 우선순위" />
+        <span>덜 춥게</span>
+        <small class="detour" id="detourVal"></small>
+      </label>
+
+      <button type="submit" class="go" id="goBtn">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        덜 추운 길 찾기
+      </button>
+
+      <div class="quick" aria-label="예시 경로">
+        <button type="button" data-ex="0">시청 → 광화문</button>
+        <button type="button" data-ex="1">강남역 → 역삼역</button>
+        <button type="button" data-ex="2">시청 → 을지로3가 (지하)</button>
+        <button type="button" data-ex="3">여의도역 → IFC몰</button>
+        <button type="button" data-ex="4">시청 → 강남역 (대중교통)</button>
+      </div>
+    </form>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <button type="button" class="overall" id="overall" hidden></button>
+    <div class="modetabs" id="modeTabs" role="tablist" hidden>
+      <button type="button" role="tab" data-mode="walk">도보</button>
+      <button type="button" role="tab" data-mode="transit">대중교통</button>
+    </div>
+    <section class="results" id="results"></section>
+    <section class="detail" id="detail"></section>
+
+    <footer class="foot">
+      <details>
+        <summary>데이터 출처 · 테스트 옵션</summary>
+        <ul id="providers"></ul>
+        <label class="simopt">날씨 시뮬레이션
+          <select id="sim"><option value="">실제 날씨</option><option value="coldwave">한파 (-8°C, 북서풍 7m/s)</option><option value="snow">눈 온 다음 날</option></select>
+        </label>
+        <p class="note">경로 색은 체감온도(UTCI: 기온·습도·건물로 보정한 바람·햇볕) 단계입니다. 버스 대기 시간은 실시간 도착 정보가 없으면 5분으로 추정합니다.</p>
+      </details>
+    </footer>
+  </aside>
+
+  <section class="wind" id="windCard" aria-label="현재 바람">
+    <div class="compass" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="2"/>
+        <text x="32" y="11" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">N</text>
+        <g id="windArrow"><path d="M32 12 L38 40 L32 35 L26 40 Z" fill="#1f6feb"/><line x1="32" y1="35" x2="32" y2="52" stroke="#1f6feb" stroke-width="3" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+    <div class="wind-txt">
+      <div class="wind-main"><b id="windSpeed">--</b><span id="windLevel"></span></div>
+      <div class="wind-sub" id="windDir">바람 정보 불러오는 중</div>
+      <div class="wind-sub" id="tempLine"></div>
+    </div>
+  </section>
+
+  <div class="layers" role="group" aria-label="지도 표시">
+    <button type="button" class="chip" id="tgSpots" aria-pressed="false"><i class="ic ic-spot"></i>온기 쉼터</button>
+    <button type="button" class="chip on" id="tgIndoor" aria-pressed="true"><i class="ic ic-in"></i>지하·실내</button>
+    <button type="button" class="chip" id="nearBtn"><i class="ic ic-near"></i>여기 주변</button>
+  </div>
+
+  <div class="legend" aria-label="경로 색 범례">
+    <div class="lg-title">걷는 동안 체감 추위</div>
+    <div class="lg-bar"><i style="background:#1f3f8f"></i><i style="background:#4a90e2"></i><i style="background:#9fd3f2"></i><i style="background:#f59331"></i></div>
+    <div class="lg-lab"><span>강함</span><span>중간</span><span>약함</span><span>따뜻</span></div>
+    <div class="lg-keys"><span><i style="background:#7b5cd6"></i>실내·지하</span><span><i style="background:#e5484d;border-radius:3px"></i>결빙</span></div>
+  </div>
+
+  <div class="hint" id="mapHint">지도를 눌러 출발지를 정하세요</div>
+
+  <!-- 출발 시각 칩 (그늘로처럼 지도 위에서 바로 바꾸기) -->
+  <div class="timewrap">
+    <button type="button" class="timechip" id="timeChip" aria-haspopup="true" aria-expanded="false"></button>
+    <div class="timepop" id="timePop" hidden>
+      <div class="tp-title">언제 출발하나요?</div>
+      <div class="tp-quick">
+        <button type="button" data-t="now">지금</button>
+        <button type="button" data-t="30">30분 뒤</button>
+        <button type="button" data-t="60">1시간 뒤</button>
+        <button type="button" data-t="h8">오전 8시</button>
+        <button type="button" data-t="h13">오후 1시</button>
+        <button type="button" data-t="h18">오후 6시</button>
+      </div>
+      <input type="datetime-local" id="timePopInput" aria-label="출발 시각 직접 고르기" />
+    </div>
+  </div>
+
+  <!-- 따라가기 -->
+  <div class="follow" id="followBar" hidden>
+    <div class="fw-main"><b id="fwRemain">--</b><span id="fwNext"></span></div>
+    <button type="button" class="fw-stop" id="followStop">안내 종료</button>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

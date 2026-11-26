@@ -1,0 +1,17 @@
+{
+  "name": "ttatteusi",
+  "version": "0.1.0",
+  "description": "따뜨시 — 서울 겨울, 따뜻하게 가는 길찾기 (바람·햇볕·실내·대중교통 대기)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "import-shelters": "node scripts/import-shelters.mjs",
+    "check": "node scripts/check-integrations.mjs",
+    "build:seoul": "node --max-old-space-size=4096 scripts/build-seoul.mjs"
+  }
+}

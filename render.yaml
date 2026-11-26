@@ -1,0 +1,26 @@
+# Render 무료 웹 서비스 설정 (Blueprint)
+# Render 대시보드 → New → Blueprint → 이 저장소 선택. 키 값(sync: false)은 그 화면에서 직접 입력
+services:
+  - type: web
+    name: ttatteusi
+    runtime: node
+    plan: free
+    region: singapore          # 한국과 가장 가까운 Render 지역
+    buildCommand: "echo no-build"  # 외부 패키지 없음
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_OPTIONS        # 무료 512MB 안에서 돌도록 힙 상한 (측정 최대 약 390MB)
+        value: --max-old-space-size=400
+      - key: TMAP_APP_KEY
+        sync: false
+      - key: KAKAO_REST_KEY
+        sync: false
+      - key: KMA_SERVICE_KEY
+        sync: false
+      - key: SEOUL_OPEN_KEY
+        sync: false
+      - key: SAFETY_KEY
+        sync: false

@@ -1,0 +1,9 @@
+# 키는 이미지에 넣지 않음 (배포 환경변수로)
+.env
+.env.*
+.claude/
+data/raw/
+data/cache/
+test/
+scripts/
+node_modules/

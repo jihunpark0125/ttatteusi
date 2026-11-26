@@ -1,0 +1,33 @@
+{
+ "source": "Seoul.osm.pbf",
+ "sourceUrl": "https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf",
+ "license": "ODbL © OpenStreetMap contributors",
+ "sourceModified": "2026-11-26T01:22:51.174Z",
+ "built": "2026-11-26T02:15:03.921Z",
+ "grid": {
+  "S": 37.4,
+  "N": 37.72,
+  "W": 126.72,
+  "E": 127.285,
+  "DLAT": 0.01,
+  "DLNG": 0.0125,
+  "ROWS": 33,
+  "COLS": 46
+ },
+ "tiles": 1516,
+ "stats": {
+  "buildings": 285276,
+  "realHeight": 78688,
+  "ways": 214568,
+  "indoor": 1443,
+  "spots": {
+   "shelter": 2540,
+   "subway": 2291,
+   "store24": 469,
+   "mall": 5
+  },
+  "missingNodes": 0,
+  "realHeightPct": 27.6
+ },
+ "sizeMB": 21.4
+}
